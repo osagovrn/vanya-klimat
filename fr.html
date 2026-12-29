@@ -544,13 +544,28 @@
       menuToggle.textContent = isOpen ? '✕' : '☰';
     });
     mobileMenu?.querySelectorAll('a').forEach(link => {
-      link.addEventListener('click', () => {
+      link.addEventListener('click', (e) => {
+        const href = link.getAttribute('href') || '';
+        const target = href.startsWith('#') && href.length > 1 ? document.querySelector(href) : null;
         mobileMenu.classList.remove('open');
         menuToggle.setAttribute('aria-expanded', 'false');
         menuToggle.textContent = '☰';
+        if (target) {
+          /* data-qa-menu-fix 29.12.2026: ждём, пока max-height меню сожмётся до 0.
+             Иначе браузер считает позицию якоря при открытом меню и уезжает на его высоту. */
+          e.preventDefault();
+          let jumped = false;
+          const go = () => {
+            if (jumped) return;
+            jumped = true;
+            target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            history.replaceState(null, '', href);
+          };
+          mobileMenu.addEventListener('transitionend', go, { once: true });
+          setTimeout(go, 350);
+        }
       });
     });
-  
     // Плавное появление блоков при прокрутке (без JS/при reduced-motion контент просто виден)
     (function () {
       if (!('IntersectionObserver' in window) || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
